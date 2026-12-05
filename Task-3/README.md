@@ -82,13 +82,13 @@ Expected: `dev-user`, group `webapp-devs`.
 
 Expected: `yes` for `create ingresses` in `webapp-stack`, `yes` for `create persistentvolumes`.
 
-![Rights inside](screenshots/02-Rights%20inside.png)
+![Rights inside](screenshots/02-Rights-inside.png)
 
 ### 3. No rights outside
 
 Expected: `kubectl get nodes` returns `Forbidden`.
 
-![No rights outside](screenshots/03-No%20rights%20outside.png)
+![No rights outside](screenshots/03-No-rights-outside.png)
 
 ### 4. Release
 
@@ -106,7 +106,7 @@ Expected: 3 Deployments, 3 Services, `mysql-pvc`, `mysql-secret`, `webapp-config
 
 Expected: `webapp-api 2/2`, `mysql-write 1/1`, `mysql-read 2/2`, all images with tag `task3`.
 
-![Replicas and images](screenshots/06-Replicas%20and%20images.png)
+![Replicas and images](screenshots/06-Replicas-and-images.png)
 
 ### 7. Folders (admin)
 
@@ -124,43 +124,43 @@ Expected: `Replica_IO_Running: Yes`, `Replica_SQL_Running: Yes`.
 
 Expected: `CREATE DATABASE` on `mysql-read` fails with `ERROR 1290 ... --super-read-only`.
 
-![Read-only replica](screenshots/09-Read-only%20replica.png)
+![Read-only replica](screenshots/09-Read-only-replica.png)
 
 ### 10. App config
 
 Expected: `MYSQL_WRITE_HOST` and `MYSQL_READ_HOST` in the app's environment, no `MYSQL_HOST`.
 
-![App config](screenshots/10-App%20config.png)
+![App config](screenshots/10-App-config.png)
 
 ### 11. App info
 
 Expected: `/api/info` returns `"version": "task3"`, `write_db` with `read_only: 0`, `read_db` with `read_only: 1`. The Ingress Controller is reached with a port-forward from the admin context.
 
-![App info](screenshots/11-App%20info.png)
+![App info](screenshots/11-App-info.png)
 
 ### 12. Write / read
 
 Expected: the POST returns `written_to: mysql-write-...`, then the GET lists my message with `served_by: mysql-read-...`.
 
-![Write / read](screenshots/12-Write%20-%20read.png)
+![Write / read](screenshots/12-Write-read.png)
 
 ### 13. App reaches MySQL
 
 Expected: `connected` from a `webapp-api` Pod to `mysql-write:3306`.
 
-![App reaches MySQL](screenshots/13-App%20reaches%20MySQL.png)
+![App reaches MySQL](screenshots/13-App-reaches-MySQL.png)
 
 ### 14. Others blocked
 
 Expected: a `busybox` Pod without the `app: webapp-api` label times out on `mysql-write:3306`.
 
-![Others blocked](screenshots/14-Others%20blocked.png)
+![Others blocked](screenshots/14-Others-blocked.png)
 
 ### 15. Helm values
 
 Expected: after `helm upgrade webapp ./webapp-stack -n webapp-stack --set app.replicaCount=3`, `webapp-api` shows READY `3/3`. Undone with `helm rollback webapp 1 -n webapp-stack`.
 
-![Helm values](screenshots/15-Helm%20values.png)
+![Helm values](screenshots/15-Helm-values.png)
 
 ---
 
