@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    role: write
+    app: mysql
+  name: mysql-write
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.mysql.write.replicaCount }}
+  selector:
+    matchLabels:
+      role: write
+      app: mysql
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        role: write
+        app: mysql
+    spec:
+      containers:
+        - image: "{{ .Values.mysql.image.repository }}:{{ .Values.mysql.image.tag }}"
+          name: webapp-mysql
+          imagePullPolicy: IfNotPresent
+          resources: {}
+
+          readinessProbe:
+            exec:
+              command:
+                - mysqladmin
+                - ping
+                - -h
+                - 127.0.0.1
+            initialDelaySeconds: 60
+            periodSeconds: 5
+
+          env:
+            - name: APP_DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: webapp-config
+                  key: MYSQL_DATABASE
+            - name: APP_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: app-user
+            - name: APP_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: app-password
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: root-password
+            - name: MYSQL_REPL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: replication-user
+            - name: MYSQL_REPL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: replication-password
+
+            - name: MYSQL_ROLE
+              value: source
+
+          volumeMounts:
+            - name: app-storage
+              mountPath: /var/lib/mysql
+              subPath: write
+
+      volumes:
+        - name: app-storage
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+status: {}
