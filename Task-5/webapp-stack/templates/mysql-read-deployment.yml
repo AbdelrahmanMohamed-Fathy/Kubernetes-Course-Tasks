@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    role: read
+    app: mysql
+  name: mysql-read
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.mysql.read.replicaCount }}
+  selector:
+    matchLabels:
+      role: read
+      app: mysql
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        role: read
+        app: mysql
+    spec:
+      containers:
+        - image: "{{ .Values.mysql.image.repository }}:{{ .Values.mysql.image.tag }}"
+          name: webapp-mysql
+          imagePullPolicy: IfNotPresent
+          resources: {}
+
+          startupProbe:
+            exec:
+              command:
+              - mysqladmin
+              - ping
+              - -h
+              - localhost
+            periodSeconds: 5
+            failureThreshold: 36
+
+          readinessProbe:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - mysql -h localhost -u root -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1"
+            periodSeconds: 10
+            timeoutSeconds: 5
+
+          livenessProbe:
+            exec:
+              command:
+              - mysqladmin
+              - ping
+              - -h
+              - localhost
+            initialDelaySeconds: 5
+            failureThreshold: 3
+
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: root-password
+            - name: MYSQL_REPL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: replication-user
+            - name: MYSQL_REPL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: replication-password
+            - name: MYSQL_SOURCE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: webapp-config
+                  key: MYSQL_WRITE_HOST
+
+            - name: MYSQL_ROLE
+              value: replica
+
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+
+          volumeMounts:
+            - name: app-storage
+              mountPath: /var/lib/mysql
+              subPathExpr: read/$(POD_NAME)
+
+      volumes:
+        - name: app-storage
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+status: {}
